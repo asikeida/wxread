@@ -55,6 +55,18 @@ jobs:
       run: |
         python main.py
 
+    - name: Notify WxPusher on failure
+      if: ${{ failure() }}
+      env:
+        WXPUSHER_SPT: ${{ secrets.WXPUSHER_SPT }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        payload=$(jq -n --arg spt "$WXPUSHER_SPT" --arg url "$RUN_URL" \
+          '{content: ("❌ wxread Actions 运行失败，请查看日志：\n" + $url), summary: "wxread 运行失败", contentType: 1, spt: $spt}')
+        curl -fsS -X POST "https://wxpusher.zjiecode.com/api/send/message/simple-push" \
+          -H "Content-Type: application/json" \
+          -d "$payload"
+
   keepalive-job:
     name: Keepalive Workflow
     if: ${{ always() }}
